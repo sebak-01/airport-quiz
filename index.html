@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}:root{padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}h2{margin:0}</style>
+<title>Airport Code Quiz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* one-column departure board: tag-yellow code, then answers */
+:root{--bg:#eef1f4;--card:#fff;--fg:#14202e;--mute:#566475;--line:#c9d1da;--board:#14202e;--tag:#ffcf33;--ok:#14753f;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141d;--card:#172331;--fg:#e8eef5;--mute:#9dacbd;--line:#304155;--board:#05090e;--ok:#5fd08e;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d141d;--card:#172331;--fg:#e8eef5;--mute:#9dacbd;--line:#304155;--board:#05090e;--ok:#5fd08e;--bad:#ff8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+.bar{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums}
+.code{background:var(--board);color:var(--tag);font:700 5rem/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;padding:28px 0;border-radius:6px}
+form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:600}
+input[type=text]{font:inherit;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);min-width:0}
+.air{display:flex;gap:12px;align-items:center;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-weight:400}
+.air input{width:22px;height:22px;flex:none}.air span:last-child{margin-left:auto}
+button{font:700 1.05rem system-ui,sans-serif;padding:14px;border:0;border-radius:6px;background:var(--tag);color:#14202e;cursor:pointer}
+.ok{color:var(--ok)}.bad{color:var(--bad)}small{color:var(--mute)}h2{margin:0;font-size:1.15rem}p{margin:0}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const POINTS={city:1,name:2,airline:1,wrong:1}, ROUNDS=5;
+const AIRLINES={LH:"Lufthansa",EW:"Eurowings","4Y":"Discover Airlines",VL:"Lufthansa City Airlines"};
+// [code, cities, airport names (first is shown), airlines, checked]
+const AIRPORTS=[
+["LHR","London","Heathrow","LH LX OS SN AZ VL EW",0],
+["JFK","New York|New York City","John F. Kennedy|JFK|Kennedy|John F Kennedy","LH LX OS SN AZ",1],
+["CDG","Paris","Charles de Gaulle|Roissy|Roissy Charles de Gaulle","LH LX OS AZ VL EW",0],
+["FCO","Rome|Rom|Roma","Fiumicino|Leonardo da Vinci|Leonardo da Vinci Fiumicino","LH LX OS SN AZ EW",0],
+["MXP","Milan|Mailand|Milano","Malpensa","LH AZ EW",0],
+["BCN","Barcelona","El Prat|Josep Tarradellas|Josep Tarradellas Barcelona El Prat","LH LX OS SN AZ WK VL EW",0],
+["AMS","Amsterdam","Schiphol","LH LX OS AZ VL",0],
+["ARN","Stockholm","Arlanda","LH LX OS SN AZ EW",0],
+["ORD","Chicago","O'Hare|OHare","LH LX OS",0],
+["HND","Tokyo|Tokio","Haneda","LH",0],
+["ATH","Athens|Athen","Eleftherios Venizelos|Venizelos","LH LX OS SN AZ EW",0],
+["LIS","Lisbon|Lissabon|Lisboa","Humberto Delgado|Portela","LH LX SN AZ WK EW",0],
+["BUD","Budapest","Liszt Ferenc|Ferenc Liszt|Franz Liszt|Ferihegy","LH LX SN EW",0],
+["PMI","Palma|Palma de Mallorca|Mallorca","Son Sant Joan|Son San Juan","LH LX OS WK VL 4Y EW",0],
+["VCE","Venice|Venedig|Venezia","Marco Polo","LH LX OS SN EW",0],
+// Europe
+["BER","Berlin","Brandenburg|Willy Brandt|Berlin Brandenburg Willy Brandt","LH VL EW",0],
+["OPO","Porto|Oporto","Francisco Sá Carneiro|Sá Carneiro","LH EW",0],
+["MAD","Madrid","Barajas|Adolfo Suárez|Adolfo Suárez Madrid Barajas","LH VL EW",0],
+["AGP","Malaga","Costa del Sol","LH 4Y EW",0],
+["WAW","Warsaw|Warschau|Warszawa","Chopin|Frederic Chopin|Fryderyk Chopin","LH EW",0],
+["OTP","Bucharest|Bukarest","Henri Coanda|Otopeni","LH VL EW",0],
+["KEF","Reykjavik","Keflavik","LH 4Y EW",0],
+["BLQ","Bologna","Guglielmo Marconi|Marconi","LH EW",0],
+["BEG","Belgrade|Belgrad|Beograd","Nikola Tesla|Tesla","LH",0],
+["HER","Heraklion|Iraklio|Iraklion","Nikos Kazantzakis|Kazantzakis","LH 4Y EW",0],
+// North America
+["IAD","Washington|Washington DC","Dulles|Washington Dulles","LH",0],
+["YYZ","Toronto","Pearson|Lester B. Pearson|Toronto Pearson","LH",0],
+["YUL","Montreal","Trudeau|Pierre Elliott Trudeau|Dorval","LH",0],
+["BOS","Boston","Logan|General Edward Lawrence Logan","LH",0],
+["LAS","Las Vegas","Harry Reid|McCarran","4Y",0],
+// South America
+["GRU","Sao Paulo","Guarulhos","LH",0],
+["GIG","Rio de Janeiro|Rio","Galeao|Tom Jobim","LH",0],
+["EZE","Buenos Aires","Ezeiza|Ministro Pistarini|Pistarini","LH",0],
+["BOG","Bogota","El Dorado","LH",0],
+["LIM","Lima","Jorge Chavez","",0],
+// Asia
+["DEL","Delhi|New Delhi|Neu Delhi","Indira Gandhi","LH",0],
+["BOM","Mumbai|Bombay","Chhatrapati Shivaji|Chhatrapati Shivaji Maharaj|Shivaji","LH",0],
+["BKK","Bangkok","Suvarnabhumi","LH",0],
+["ICN","Seoul|Seul","Incheon","LH",0],
+["PVG","Shanghai","Pudong","LH",0],
+// Africa
+["JNB","Johannesburg","O. R. Tambo|Oliver Tambo|Oliver Reginald Tambo","LH",0],
+["NBO","Nairobi","Jomo Kenyatta|Kenyatta","LH",0],
+["LOS","Lagos","Murtala Muhammed|Murtala Mohammed","LH",0],
+["RAK","Marrakech|Marrakesh|Marrakesch","Menara","4Y EW",0],
+["MRU","Mauritius|Port Louis","Sir Seewoosagur Ramgoolam|Seewoosagur Ramgoolam|Ramgoolam","4Y",0]];
+const norm=s=>s.toLowerCase().replace(/ä/g,"a").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\b(airport|flughafen|international|intl)\b/g,"").replace(/[^a-z0-9]/g,"");
+const matches=(input,list,cities="")=>{const v=norm(input);return !!v&&list.split("|").some(a=>[a,...cities.split("|").flatMap(c=>c?[c+a,a+c]:[])].some(x=>norm(x)===v))};
+const scoreAirlines=(picked,actual)=>Math.max(0,picked.reduce((s,a)=>s+(actual.includes(a)?POINTS.airline:-POINTS.wrong),0));
+const app=document.getElementById("app");
+let deck,i,total,pts;
+const $=id=>document.getElementById(id);
+const show=html=>{app.innerHTML=`<div class="bar"><span>Round ${Math.min(i+1,ROUNDS)}/${ROUNDS}</span><span>${total} points</span></div>`+html;scrollTo(0,0)};
+const board=()=>`<div class="code">${deck[i][0]}</div>`;
+const mark=(ok,t)=>`<p class="${ok?"ok":"bad"}">${ok?"✓":"✗"} ${t}</p>`;
+const onSubmit=fn=>app.querySelector("form").onsubmit=e=>{e.preventDefault();fn()};
+function start(){deck=[...AIRPORTS];for(let k=deck.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[deck[k],deck[j]]=[deck[j],deck[k]]}i=total=0;guess()}
+function guess(){show(board()+`<form><label>City (${POINTS.city} point)<input type="text" id="city" autocomplete="off"></label><label>Airport name (+${POINTS.name} points)<input type="text" id="name" autocomplete="off"></label><small>English or German. Leave a field empty if unsure.</small><button>Check answer</button></form>`);
+onSubmit(()=>{const [,c,n]=deck[i],cOk=matches($("city").value,c),nOk=matches($("name").value,n,c);pts=cOk*POINTS.city+nOk*POINTS.name;total+=pts;airlines(mark(cOk,"City: "+c.split("|")[0])+mark(nOk,"Airport: "+n.split("|")[0]))})}
+function airlines(result){show(board()+result+`<h2>Who flies here?</h2><small>+1 per correct tick, −1 per wrong tick, never below 0 per airport. Seasonal flights count.</small><small><b>Note: the airline data has not been verified yet and may contain errors.</b></small><form>${Object.entries(AIRLINES).map(([k,v])=>`<label class="air"><input type="checkbox" id="a${k}" value="${k}"><span>${v}</span><span></span></label>`).join("")}<button>Check airlines</button></form>`);
+onSubmit(()=>{const btn=app.querySelector("button");if(btn.dataset.done){i++;return i<ROUNDS?guess():end()}
+const actual=deck[i][3].split(" "),boxes=[...app.querySelectorAll("[type=checkbox]")],s=scoreAirlines(boxes.filter(b=>b.checked).map(b=>b.value),actual);
+total+=s;boxes.forEach(b=>{const has=actual.includes(b.value),t=b.parentNode.lastChild;b.disabled=true;if(has||b.checked){t.textContent=has?(b.checked?"✓ flies":"missed"):"✗ not listed";t.className=has&&b.checked?"ok":"bad"}});
+app.querySelector(".bar span:last-child").textContent=total+" points";
+btn.dataset.done=1;btn.textContent=i<ROUNDS-1?"Next airport":"See final score";
+btn.insertAdjacentHTML("beforebegin",`<p><b>${pts+s} points for this airport.</b><br><small>${deck[i][4]?"Airline list checked against web sources, December 2026.":"Compared with FlightConnections (Lufthansa, Eurowings, Discover) and the Lufthansa City route map, December 2026. Not fully verified."}</small></p>`)})}
+function end(){let best=0;try{best=+localStorage.getItem("best5")||0;localStorage.setItem("best5",Math.max(best,total))}catch{}
+i=ROUNDS-1;show(`<div class="code">${total}</div><h2>Final score</h2><p>Best on this device: ${Math.max(best,total)}</p><form><button>Play again</button></form>`);onSubmit(start)}
+start();
+</script>
+</body>
+</html>
