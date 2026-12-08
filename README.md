@@ -14,9 +14,9 @@ Open `index.html` in a browser, or host it with GitHub Pages (see below). No bui
 |---|---|
 | City correct | 1 |
 | Airport name correct (in addition) | 2 |
-| Each correctly ticked airline | +1 |
-| Each wrongly ticked airline | -1 |
-| Airline not ticked | 0 |
+| All airlines correct (exact set) | 3 |
+| Each wrongly ticked airline (if not all correct) | -1 |
+| Correct tick when set is wrong | 0 |
 
 - A game has 5 rounds. Airports are drawn at random.
 - Airline points per airport never drop below 0.
@@ -32,7 +32,7 @@ All airports are in the `AIRPORTS` list in `index.html`:
 
 ```js
 ["JFK", "New York|New York City", "John F. Kennedy|JFK|Kennedy", "LH LX OS SN AZ", 1]
-//  code   cities (alternatives)     airport names (first is shown)  airline codes    checked
+//  code   cities (first shown | alternatives)    airport names (first shown | alternatives)   airline codes    checked
 ```
 
 Airline codes: `LH` Lufthansa, `EW` Eurowings, `4Y` Discover, `VL` Lufthansa City Airlines. Other codes in the data (`LX`, `OS`, `SN`, `AZ`, `WK`) are kept for later extension.

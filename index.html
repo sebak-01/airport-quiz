@@ -27,26 +27,16 @@ button{font:700 1.05rem system-ui,sans-serif;padding:14px;border:0;border-radius
 <body>
 <main id="app"></main>
 <script>
-const POINTS={city:1,name:2,airline:1,wrong:1}, ROUNDS=5;
+const POINTS={city:1,name:2,airline:3,wrong:1}, ROUNDS=5;
 const AIRLINES={LH:"Lufthansa",EW:"Eurowings","4Y":"Discover Airlines",VL:"Lufthansa City Airlines"};
 // [code, cities, airport names (first is shown), airlines, checked]
 const AIRPORTS=[
-["LHR","London","Heathrow","LH LX OS SN AZ VL EW",0],
-["JFK","New York|New York City","John F. Kennedy|JFK|Kennedy|John F Kennedy","LH LX OS SN AZ",1],
-["CDG","Paris","Charles de Gaulle|Roissy|Roissy Charles de Gaulle","LH LX OS AZ VL EW",0],
-["FCO","Rome|Rom|Roma","Fiumicino|Leonardo da Vinci|Leonardo da Vinci Fiumicino","LH LX OS SN AZ EW",0],
-["MXP","Milan|Mailand|Milano","Malpensa","LH AZ EW",0],
-["BCN","Barcelona","El Prat|Josep Tarradellas|Josep Tarradellas Barcelona El Prat","LH LX OS SN AZ WK VL EW",0],
-["AMS","Amsterdam","Schiphol","LH LX OS AZ VL",0],
-["ARN","Stockholm","Arlanda","LH LX OS SN AZ EW",0],
-["ORD","Chicago","O'Hare|OHare","LH LX OS",0],
-["HND","Tokyo|Tokio","Haneda","LH",0],
+// Europe
 ["ATH","Athens|Athen","Eleftherios Venizelos|Venizelos","LH LX OS SN AZ EW",0],
 ["LIS","Lisbon|Lissabon|Lisboa","Humberto Delgado|Portela","LH LX SN AZ WK EW",0],
 ["BUD","Budapest","Liszt Ferenc|Ferenc Liszt|Franz Liszt|Ferihegy","LH LX SN EW",0],
 ["PMI","Palma|Palma de Mallorca|Mallorca","Son Sant Joan|Son San Juan","LH LX OS WK VL 4Y EW",0],
 ["VCE","Venice|Venedig|Venezia","Marco Polo","LH LX OS SN EW",0],
-// Europe
 ["BER","Berlin","Brandenburg|Willy Brandt|Berlin Brandenburg Willy Brandt","LH VL EW",0],
 ["OPO","Porto|Oporto","Francisco Sá Carneiro|Sá Carneiro","LH EW",0],
 ["MAD","Madrid","Barajas|Adolfo Suárez|Adolfo Suárez Madrid Barajas","LH VL EW",0],
@@ -57,12 +47,21 @@ const AIRPORTS=[
 ["BLQ","Bologna","Guglielmo Marconi|Marconi","LH EW",0],
 ["BEG","Belgrade|Belgrad|Beograd","Nikola Tesla|Tesla","LH",0],
 ["HER","Heraklion|Iraklio|Iraklion","Nikos Kazantzakis|Kazantzakis","LH 4Y EW",0],
+["LHR","London","Heathrow","LH LX OS SN AZ VL EW",0],
+["CDG","Paris","Charles de Gaulle|Roissy|Roissy Charles de Gaulle","LH LX OS AZ VL EW",0],
+["FCO","Rome|Rom|Roma","Fiumicino|Leonardo da Vinci|Leonardo da Vinci Fiumicino","LH LX OS SN AZ EW",0],
+["MXP","Milan|Mailand|Milano","Malpensa","LH AZ EW",0],
+["BCN","Barcelona","El Prat|Josep Tarradellas|Josep Tarradellas Barcelona El Prat","LH LX OS SN AZ WK VL EW",0],
+["AMS","Amsterdam","Schiphol","LH LX OS AZ VL",0],
+["ARN","Stockholm","Arlanda","LH LX OS SN AZ EW",0],
 // North America
+["JFK","New York|New York City","John F. Kennedy|JFK|Kennedy","LH LX OS SN AZ",1],
 ["IAD","Washington|Washington DC","Dulles|Washington Dulles","LH",0],
 ["YYZ","Toronto","Pearson|Lester B. Pearson|Toronto Pearson","LH",0],
 ["YUL","Montreal","Trudeau|Pierre Elliott Trudeau|Dorval","LH",0],
 ["BOS","Boston","Logan|General Edward Lawrence Logan","LH",0],
 ["LAS","Las Vegas","Harry Reid|McCarran","4Y",0],
+["ORD","Chicago","O'Hare","LH LX OS",0],
 // South America
 ["GRU","Sao Paulo","Guarulhos","LH",0],
 ["GIG","Rio de Janeiro|Rio","Galeao|Tom Jobim","LH",0],
@@ -74,16 +73,17 @@ const AIRPORTS=[
 ["BOM","Mumbai|Bombay","Chhatrapati Shivaji|Chhatrapati Shivaji Maharaj|Shivaji","LH",0],
 ["BKK","Bangkok","Suvarnabhumi","LH",0],
 ["ICN","Seoul|Seul","Incheon","LH",0],
+["HND","Tokyo|Tokio","Haneda","LH",0],
 ["PVG","Shanghai","Pudong","LH",0],
 // Africa
 ["JNB","Johannesburg","O. R. Tambo|Oliver Tambo|Oliver Reginald Tambo","LH",0],
 ["NBO","Nairobi","Jomo Kenyatta|Kenyatta","LH",0],
 ["LOS","Lagos","Murtala Muhammed|Murtala Mohammed","LH",0],
 ["RAK","Marrakech|Marrakesh|Marrakesch","Menara","4Y EW",0],
-["MRU","Mauritius|Port Louis","Sir Seewoosagur Ramgoolam|Seewoosagur Ramgoolam|Ramgoolam","4Y",0]];
+["MRU","Port Louis|Mauritius","Sir Seewoosagur Ramgoolam|Seewoosagur Ramgoolam|Ramgoolam","4Y",0]];
 const norm=s=>s.toLowerCase().replace(/ä/g,"a").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\b(airport|flughafen|international|intl)\b/g,"").replace(/[^a-z0-9]/g,"");
 const matches=(input,list,cities="")=>{const v=norm(input);return !!v&&list.split("|").some(a=>[a,...cities.split("|").flatMap(c=>c?[c+a,a+c]:[])].some(x=>norm(x)===v))};
-const scoreAirlines=(picked,actual)=>Math.max(0,picked.reduce((s,a)=>s+(actual.includes(a)?POINTS.airline:-POINTS.wrong),0));
+const scoreAirlines=(picked,actual)=>Object.keys(AIRLINES).every(k=>picked.includes(k)===actual.includes(k))?POINTS.airline:Math.max(0,-picked.filter(a=>!actual.includes(a)).length*POINTS.wrong);
 const app=document.getElementById("app");
 let deck,i,total,pts;
 const $=id=>document.getElementById(id);
@@ -94,7 +94,7 @@ const onSubmit=fn=>app.querySelector("form").onsubmit=e=>{e.preventDefault();fn(
 function start(){deck=[...AIRPORTS];for(let k=deck.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[deck[k],deck[j]]=[deck[j],deck[k]]}i=total=0;guess()}
 function guess(){show(board()+`<form><label>City (${POINTS.city} point)<input type="text" id="city" autocomplete="off"></label><label>Airport name (+${POINTS.name} points)<input type="text" id="name" autocomplete="off"></label><small>English or German. Leave a field empty if unsure.</small><button>Check answer</button></form>`);
 onSubmit(()=>{const [,c,n]=deck[i],cOk=matches($("city").value,c),nOk=matches($("name").value,n,c);pts=cOk*POINTS.city+nOk*POINTS.name;total+=pts;airlines(mark(cOk,"City: "+c.split("|")[0])+mark(nOk,"Airport: "+n.split("|")[0]))})}
-function airlines(result){show(board()+result+`<h2>Who flies here?</h2><small>+1 per correct tick, −1 per wrong tick, never below 0 per airport. Seasonal flights count.</small><small><b>Note: the airline data has not been verified yet and may contain errors.</b></small><form>${Object.entries(AIRLINES).map(([k,v])=>`<label class="air"><input type="checkbox" id="a${k}" value="${k}"><span>${v}</span><span></span></label>`).join("")}<button>Check airlines</button></form>`);
+function airlines(result){show(board()+result+`<h2>Who flies here?</h2><small>+3 if you tick exactly the right set of airlines. Otherwise −1 per wrong tick, never below 0 per airport. Seasonal flights count.</small><small><b>Note: the airline data has not been verified yet and may contain errors.</b></small><form>${Object.entries(AIRLINES).map(([k,v])=>`<label class="air"><input type="checkbox" id="a${k}" value="${k}"><span>${v}</span><span></span></label>`).join("")}<button>Check airlines</button></form>`);
 onSubmit(()=>{const btn=app.querySelector("button");if(btn.dataset.done){i++;return i<ROUNDS?guess():end()}
 const actual=deck[i][3].split(" "),boxes=[...app.querySelectorAll("[type=checkbox]")],s=scoreAirlines(boxes.filter(b=>b.checked).map(b=>b.value),actual);
 total+=s;boxes.forEach(b=>{const has=actual.includes(b.value),t=b.parentNode.lastChild;b.disabled=true;if(has||b.checked){t.textContent=has?(b.checked?"✓ flies":"missed"):"✗ not listed";t.className=has&&b.checked?"ok":"bad"}});
